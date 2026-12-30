@@ -558,6 +558,99 @@ const NEWSPAPER_BASE_CSS = `
       border-left: 4px solid var(--red);
     }
 
+    /* Audio Edition Bar */
+    .audio-bar {
+      margin-top: 14px;
+      padding: 10px 16px 12px;
+      background: var(--wash);
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+    .audio-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 8px;
+    }
+    .audio-title-wrap {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+    }
+    .audio-title {
+      color: var(--red);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .audio-status {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .audio-tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .audio-btn {
+      padding: 3px 9px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      cursor: pointer;
+      line-height: 1.5;
+    }
+    .audio-btn:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .audio-btn.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: var(--paper);
+      font-weight: 700;
+    }
+    .audio-btn.primary {
+      background: var(--red);
+      border-color: var(--red);
+      color: var(--paper);
+      font-weight: 700;
+    }
+    .audio-btn.primary:hover {
+      opacity: 0.9;
+      color: var(--paper);
+    }
+    .audio-native {
+      width: 100%;
+      height: 38px;
+      display: block;
+    }
+    .tts-controls {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tts-controls.show {
+      display: flex;
+    }
+    .tts-now {
+      color: var(--muted);
+      font-size: 12px;
+      margin-left: 4px;
+    }
+    .reading-now {
+      background: rgba(138, 43, 43, 0.06);
+      outline: 1px solid var(--red);
+      outline-offset: 4px;
+    }
+
     /* Six-City Weather Strip */
     .weather-strip {
       margin-top: 14px;
@@ -1038,6 +1131,7 @@ export function renderBriefHtml(data, { isRootIndex = false } = {}) {
   const latestHref = isRootIndex ? "./index.html" : "../../index.html";
   const mdHref = isRootIndex ? `./issues/${data.date}/brief.md` : "./brief.md";
   const permalinkHref = isRootIndex ? `./issues/${data.date}/brief.html` : "./brief.html";
+  const audioHref = isRootIndex ? `./issues/${data.date}/brief.mp3` : "./brief.mp3";
 
   let counter = 1;
   const nextNo = () => String(counter++).padStart(2, "0");
@@ -1188,6 +1282,34 @@ export function renderBriefHtml(data, { isRootIndex = false } = {}) {
       <a href="#sec-tech">04 科技·AI</a>
       <a href="#sec-society">05 社会·世界各地</a>
     </nav>
+
+    <section class="audio-bar" id="audio-bar" aria-label="语音播报">
+      <div class="audio-head">
+        <div class="audio-title-wrap">
+          <span class="audio-title">语音播报 · AUDIO EDITION</span>
+          <span class="audio-status" id="audio-status">晓晓主播 · AI 音频播报</span>
+        </div>
+        <div class="audio-tools">
+          <button type="button" class="audio-btn speed-btn" data-rate="0.9">0.9x</button>
+          <button type="button" class="audio-btn speed-btn active" data-rate="1">1.0x</button>
+          <button type="button" class="audio-btn speed-btn" data-rate="1.25">1.25x</button>
+          <button type="button" class="audio-btn speed-btn" data-rate="1.5">1.5x</button>
+          <button type="button" class="audio-btn" id="mode-toggle">切换逐条跟读</button>
+        </div>
+      </div>
+      <div id="mp3-panel">
+        <audio id="brief-audio" class="audio-native" controls preload="metadata" src="${escapeHtml(audioHref)}">
+          您的浏览器暂不支持音频播放。
+        </audio>
+      </div>
+      <div class="tts-controls" id="tts-panel">
+        <button type="button" class="audio-btn primary" id="tts-play">▶ 开始朗读</button>
+        <button type="button" class="audio-btn" id="tts-prev">⏮ 上一条</button>
+        <button type="button" class="audio-btn" id="tts-next">⏭ 下一条</button>
+        <button type="button" class="audio-btn" id="tts-stop">⏹ 停止</button>
+        <span class="tts-now" id="tts-now">点击「开始朗读」逐条播报并高亮正文</span>
+      </div>
+    </section>
     ${weatherStripHtml}
 
     <section class="lede" aria-label="今日要点">
@@ -1230,6 +1352,208 @@ export function renderBriefHtml(data, { isRootIndex = false } = {}) {
       </div>
     </footer>
   </main>
+  <script>
+  (function () {
+    var audioEl = document.getElementById("brief-audio");
+    var mp3Panel = document.getElementById("mp3-panel");
+    var ttsPanel = document.getElementById("tts-panel");
+    var statusEl = document.getElementById("audio-status");
+    var modeBtn = document.getElementById("mode-toggle");
+    var playBtn = document.getElementById("tts-play");
+    var prevBtn = document.getElementById("tts-prev");
+    var nextBtn = document.getElementById("tts-next");
+    var stopBtn = document.getElementById("tts-stop");
+    var nowEl = document.getElementById("tts-now");
+    var speedBtns = Array.prototype.slice.call(document.querySelectorAll(".speed-btn"));
+
+    var rate = 1.0;
+    var mp3Available = true;
+    var mode = "mp3";
+    var segments = [];
+    var currentIdx = -1;
+    var speaking = false;
+    var paused = false;
+
+    function buildSegments() {
+      var list = [];
+      var lede = document.querySelector(".lede");
+      if (lede) {
+        var ledeP = lede.querySelector("p");
+        if (ledeP && ledeP.textContent.trim()) {
+          list.push({ el: lede, label: "今日要点", text: "今日要点。" + ledeP.textContent.trim() });
+        }
+      }
+      var weather = document.querySelector(".weather-strip");
+      if (weather) {
+        var cells = weather.querySelectorAll(".weather-cell");
+        var wTexts = [];
+        cells.forEach(function (c) {
+          var city = (c.querySelector(".wc-city span") || {}).textContent || "";
+          var temp = (c.querySelector(".wc-temp") || {}).textContent || "";
+          var cond = (c.querySelector(".wc-cond") || {}).textContent || "";
+          if (city) wTexts.push(city + "，" + cond + "，" + temp);
+        });
+        if (wTexts.length) {
+          list.push({ el: weather, label: "六城天气预报", text: "六城当日天气预报。" + wTexts.join("；") });
+        }
+      }
+      var leadMain = document.querySelector(".lead-main");
+      if (leadMain) {
+        var ps = Array.prototype.slice.call(leadMain.querySelectorAll("p")).map(function (p) { return p.textContent.trim(); }).filter(Boolean);
+        if (ps.length) {
+          list.push({ el: leadMain, label: "头版头条", text: "头版头条。" + ps.join(" ") });
+        }
+      }
+      var items = document.querySelectorAll(".side-item, .story");
+      items.forEach(function (el, idx) {
+        var p = el.querySelector("p");
+        var no = (el.querySelector(".story-no") || {}).textContent || ("第" + (idx + 2) + "条");
+        if (p && p.textContent.trim()) {
+          list.push({ el: el, label: no, text: p.textContent.trim() });
+        }
+      });
+      return list;
+    }
+
+    function clearHighlight() {
+      document.querySelectorAll(".reading-now").forEach(function (el) {
+        el.classList.remove("reading-now");
+      });
+    }
+
+    function stopTts() {
+      speaking = false;
+      paused = false;
+      currentIdx = -1;
+      clearHighlight();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      playBtn.textContent = "▶ 开始朗读";
+      nowEl.textContent = "已停止，点击「开始朗读」重新收听";
+    }
+
+    function pickZhVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      var voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(function (v) { return /zh[-_]?CN/i.test(v.lang) && /Xiaoxiao|Yunxi|Neural|Natural/i.test(v.name); }) ||
+        voices.find(function (v) { return /zh[-_]?CN/i.test(v.lang); }) ||
+        voices.find(function (v) { return /^zh/i.test(v.lang); }) ||
+        null
+      );
+    }
+
+    function speakIndex(idx) {
+      if (!("speechSynthesis" in window)) {
+        nowEl.textContent = "当前环境不支持浏览器内置语音，可点右上角「在浏览器中打开」收听";
+        return;
+      }
+      if (!segments.length) segments = buildSegments();
+      if (idx < 0) idx = 0;
+      if (idx >= segments.length) {
+        stopTts();
+        nowEl.textContent = "本期已全部朗读完毕";
+        return;
+      }
+      window.speechSynthesis.cancel();
+      clearHighlight();
+      currentIdx = idx;
+      speaking = true;
+      paused = false;
+      var seg = segments[idx];
+      seg.el.classList.add("reading-now");
+      try { seg.el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      nowEl.textContent = "正在朗读：" + seg.label + "（" + (idx + 1) + "/" + segments.length + "）";
+      playBtn.textContent = "⏸ 暂停";
+
+      var utter = new SpeechSynthesisUtterance(seg.text);
+      utter.lang = "zh-CN";
+      utter.rate = rate;
+      var voice = pickZhVoice();
+      if (voice) utter.voice = voice;
+      utter.onend = function () {
+        if (speaking && !paused && currentIdx === idx) {
+          speakIndex(idx + 1);
+        }
+      };
+      utter.onerror = function () {
+        if (speaking && currentIdx === idx) {
+          stopTts();
+          nowEl.textContent = "浏览器朗读受限，建议改用系统浏览器或切换 MP3 播报";
+        }
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function setMode(nextMode, reason) {
+      mode = nextMode;
+      if (mode === "mp3" && mp3Available) {
+        stopTts();
+        mp3Panel.style.display = "block";
+        ttsPanel.classList.remove("show");
+        statusEl.textContent = "晓晓主播 · AI 音频播报";
+        modeBtn.textContent = "切换逐条跟读";
+      } else {
+        if (audioEl) { try { audioEl.pause(); } catch (e) {} }
+        mp3Panel.style.display = "none";
+        ttsPanel.classList.add("show");
+        statusEl.textContent = reason || "浏览器逐条朗读模式";
+        modeBtn.textContent = mp3Available ? "返回 MP3 播报" : "浏览器朗读";
+        modeBtn.style.display = mp3Available ? "" : "none";
+      }
+    }
+
+    if (audioEl) {
+      audioEl.addEventListener("error", function () {
+        mp3Available = false;
+        setMode("tts", "本期暂无离线音频 · 已自动切换为浏览器实时朗读");
+      });
+    }
+
+    speedBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        rate = parseFloat(btn.getAttribute("data-rate")) || 1.0;
+        speedBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+        if (audioEl) audioEl.playbackRate = rate;
+        if (speaking && !paused && currentIdx >= 0) {
+          speakIndex(currentIdx);
+        }
+      });
+    });
+
+    modeBtn.addEventListener("click", function () {
+      setMode(mode === "mp3" ? "tts" : "mp3");
+    });
+
+    playBtn.addEventListener("click", function () {
+      if (!("speechSynthesis" in window)) {
+        nowEl.textContent = "当前环境不支持浏览器内置语音，可点右上角「在浏览器中打开」收听";
+        return;
+      }
+      if (!speaking) {
+        speakIndex(currentIdx >= 0 ? currentIdx : 0);
+      } else if (!paused) {
+        paused = true;
+        window.speechSynthesis.pause();
+        playBtn.textContent = "▶ 继续朗读";
+      } else {
+        paused = false;
+        window.speechSynthesis.resume();
+        playBtn.textContent = "⏸ 暂停";
+      }
+    });
+
+    prevBtn.addEventListener("click", function () {
+      speakIndex(currentIdx > 0 ? currentIdx - 1 : 0);
+    });
+    nextBtn.addEventListener("click", function () {
+      speakIndex(currentIdx >= 0 ? currentIdx + 1 : 0);
+    });
+    stopBtn.addEventListener("click", stopTts);
+    window.addEventListener("beforeunload", stopTts);
+  })();
+  </script>
 </body>
 </html>
 `;

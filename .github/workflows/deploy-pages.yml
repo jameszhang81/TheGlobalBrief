@@ -5,6 +5,8 @@ on:
     branches: ["main"]
     paths:
       - "docs/**"
+      - "scripts/build-audio.py"
+      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 concurrency:
@@ -25,11 +27,31 @@ jobs:
     steps:
       - name: 拉取最新报纸文件
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: 准备 Python 环境（用于合成语音播报）
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装免费语音合成工具（edge-tts）
+        continue-on-error: true
+        run: pip install --quiet edge-tts
+
+      - name: 自动合成近 30 天 AI 语音播报（晓晓女声）
+        continue-on-error: true
+        env:
+          TTS_VOICE: zh-CN-XiaoxiaoNeural
+          TTS_RATE: "+4%"
+          MAX_AUDIO_ISSUES: "30"
+          SITE_BASE_URL: https://jameszhang81.github.io/TheGlobalBrief
+        run: python scripts/build-audio.py
 
       - name: 配置 GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: 打包 docs 静态网页
+      - name: 打包 docs 静态网页与音频
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs

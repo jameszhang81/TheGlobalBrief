@@ -150,6 +150,9 @@ for (const city of ["上海", "巴黎", "伦敦", "东京", "纽约", "芝加哥
   assert.ok(md.includes(city), `Markdown missing weather city: ${city}`);
 }
 assert.ok(rootIndex.includes("六城天气"), "Root index missing weather strip");
+assert.ok(rootIndex.includes("./issues/2026-12-30/brief.mp3"), "Root index missing MP3 audio path");
+assert.ok(html.includes("./brief.mp3"), "Issue page missing relative MP3 audio path");
+assert.ok(html.includes("speechSynthesis"), "Issue page missing browser TTS fallback");
 assert.ok(archive.includes("2026-12-30"), "Archive did not list issue");
 
 // Test 2: Single source > 40% must be rejected (exit code 2)
