@@ -1,0 +1,115 @@
+# 每日简报（THE GLOBE DAILY BRIEF）云端编采与发稿规范
+
+本文件供 Antigravity 云端 Agent（或本地 Agent）在生成并发布每日简报网页版时严格遵循。
+
+## 1. 日期与时区
+
+- 一律以 **北京时间（`Asia/Shanghai`）** 确定当日日期 `YYYY-MM-DD`。
+- 输出路径固定为 `docs/issues/YYYY-MM-DD/`。
+
+## 2. 采编标准与信源红线
+
+- **默认范围**：全球综合新闻，过去 24–48 小时内的公开报道，总量约 **18–22 条**，分五大栏目：
+  1. `头版头条`（1 篇深度主稿 + 2–3 条侧栏重要新闻）
+  2. `地缘·国际`（约 5 条）
+  3. `财经·市场`（顶部必须包含 8 项固定行情速览 + 约 4 条财经新闻）
+  4. `科技·AI`（约 4 条）
+  5. `社会·世界各地`（约 4 条）
+- **优先信源**：
+  - 英文通讯社与主流大报/财经媒体：Reuters、AP、AFP、Bloomberg、Financial Times、The Wall Street Journal、BBC、The Guardian、CNBC、Al Jazeera、Nikkei、The Economist；
+  - 中文主流媒体：新华社、人民网、央视、中新社、财新、第一财经、21 世纪经济报道、中国证券报、上海证券报、证券时报、东方财富、界面新闻、澎湃新闻；
+  - 官方与多边机构：联合国、世界银行、IMF、IAEA、各国央行与统计/监管机构。
+- **严禁信源（绝对不得引用或链接）**：
+  - 美国之音（VOA）、自由亚洲电台（RFA）、大纪元（Epoch Times）、新唐人（NTDTV）、希望之声（Sound of Hope）、自媒体、内容农场、未署名转载或聚合号。
+- **写法要求**：
+  - 中文正文摘要，每条保留**英文原标题**（`headline_en`）。
+  - 普通条目 2–3 句简洁中文摘要（事实 + 背景或影响），并附来源媒体、相对时间（如 `约 3 小时前`）与原文 URL。
+  - **头版头条主稿**：扩写事实、背景、影响与 3 项关键数据卡（`key_figures`）；如有权威媒体评论/分析，放入 `analysis` 并标明媒体名和链接。
+  - 如果用户在当次对话中指定了自定义内容重心（例如“今天只要科技，10 条”或“重点关注美联储”），按用户要求调整选题、条数或栏目比重，并将该要求简短写入 `customFocus` 字段。
+
+## 3. 财经行情速览（8 项固定指标，缺一不可）
+
+每期 `markets_strip.items` 必须按顺序包含以下 8 项，使用最近一个交易日收盘/尾市数据（周末或休市时沿用上一交易日并在 `as_of` 注明日期）：
+
+1. `标普 500`（点位 + 日/周百分比涨跌）
+2. `纳斯达克`（点位 + 日/周百分比涨跌）
+3. `10 年期美债收益率`（收益率水平 + 基点变化）
+4. `布伦特原油`（美元/桶 + 百分比涨跌）
+5. `黄金`（美元/盎司 + 百分比涨跌）
+6. `美元指数（DXY）`（点位 + 百分比涨跌）
+7. `人民币兑美元（USD/CNY）`（4 位有效小数 + 变动）
+8. `日元兑美元（USD/JPY）`（1–2 位小数 + 变动）
+
+## 4. `brief.json` 数据结构
+
+将当日整理好的内容写入 `docs/issues/YYYY-MM-DD/brief.json`：
+
+```json
+{
+  "date": "2026-12-30",
+  "modelId": "<当前实际运行的精确模型标识>",
+  "customFocus": "",
+  "slogan": "A concise record of a changing world",
+  "lede": "今日要点（2-3 句概括当日核心脉络）",
+  "lead": {
+    "kicker": "FRONT PAGE LEAD",
+    "headline_en": "English Headline",
+    "standfirst": "一句中文导语",
+    "paragraphs": ["第一段事实", "第二段背景与影响", "第三段后续观察"],
+    "key_figures": [
+      { "label": "指标名", "value": "数值", "note": "简短说明" }
+    ],
+    "analysis": {
+      "media": "Financial Times",
+      "text": "权威媒体分析摘录（可选，无则设为 null）",
+      "url": "https://..."
+    },
+    "source": "Reuters / Bloomberg",
+    "time_ago": "约 2 小时前",
+    "url": "https://...",
+    "side_items": [
+      {
+        "headline_en": "English Headline",
+        "summary_zh": "2-3 句中文摘要。",
+        "source": "Reuters",
+        "time_ago": "约 3 小时前",
+        "url": "https://..."
+      }
+    ]
+  },
+  "markets_strip": {
+    "as_of": "数据截至 2026年12月29日收盘",
+    "items": [
+      { "name": "标普 500", "value": "6,042.15", "change": "+0.32%（日）" },
+      { "name": "纳斯达克", "value": "19,840.60", "change": "+0.48%（日）" },
+      { "name": "10 年期美债收益率", "value": "4.28%", "change": "+3 bps" },
+      { "name": "布伦特原油", "value": "$74.20", "change": "-0.45%（日）" },
+      { "name": "黄金", "value": "$2,685.40", "change": "+0.22%（日）" },
+      { "name": "美元指数（DXY）", "value": "106.42", "change": "+0.18%（日）" },
+      { "name": "人民币兑美元（USD/CNY）", "value": "7.2485", "change": "-0.06%（日）" },
+      { "name": "日元兑美元（USD/JPY）", "value": "154.60", "change": "+0.25%（日）" }
+    ]
+  },
+  "sections": {
+    "geopolitics": [],
+    "markets": [],
+    "tech": [],
+    "society": []
+  },
+  "data_window": "统计窗口：截至 2026年12月30日（北京时间）过去 24–48 小时公开报道",
+  "disclaimer": "本简报基于公开权威媒体与官方机构报道整理，仅供信息参考，不构成投资或政策建议。"
+}
+```
+
+## 5. 一键渲染与发布步骤
+
+写好 `docs/issues/YYYY-MM-DD/brief.json` 后，执行以下两步即可完成品牌基线排版、归档更新与自动上线：
+
+```bash
+node scripts/render-issue.mjs docs/issues/YYYY-MM-DD/brief.json
+git add docs/
+git commit -m "chore(brief): publish YYYY-MM-DD"
+git push origin main
+```
+
+推送到 `main` 分支后，GitHub Actions（`.github/workflows/deploy-pages.yml`）会在约 30 秒内自动更新 GitHub Pages 公开网页。

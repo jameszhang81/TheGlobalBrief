@@ -1,0 +1,15 @@
+{
+  "name": "daily-brief-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "THE GLOBE DAILY BRIEF（每日简报）网页版：Antigravity 云端定时任务生成 + GitHub Pages 免费托管",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "render-issue": "node scripts/render-issue.mjs",
+    "rebuild-site": "node scripts/rebuild-site.mjs",
+    "test-render": "node scripts/test-render.mjs"
+  }
+}
