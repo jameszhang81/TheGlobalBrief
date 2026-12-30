@@ -113,3 +113,19 @@ git push origin main
 ```
 
 推送到 `main` 分支后，GitHub Actions（`.github/workflows/deploy-pages.yml`）会在约 30 秒内自动更新 GitHub Pages 公开网页。
+
+## 6. 一句话指令快捷响应规范
+
+当用户只发来一句简短指令时（无论在网页版还是桌面端），自动按以下意图执行，无需让用户重复补充模板说明：
+
+- **重出 / 定制某天特刊**（如「今天重出报纸：聚焦 AI 和美联储」「出一期 2026 年度大事特刊」）：
+  - 默认以北京时间今天（`YYYY-MM-DD`）为期号，除非用户指定日期；
+  - 把用户的主题简短写入 `customFocus`；
+  - 仍严格遵守信源红线、英文原标题 + 中文摘要 + 原文链接，以及 8 项财经行情速览；
+  - 运行 `node scripts/render-issue.mjs docs/issues/YYYY-MM-DD/brief.json` 并推送 `docs/` 到 `main`。
+- **局部增删改某条新闻**（如「给今天的报纸补一条某某新闻」「把今天第 3 条删掉」）：
+  - 先读取对应日期的 `docs/issues/YYYY-MM-DD/brief.json`，仅修改用户指明的部分；
+  - 重新运行 `node scripts/render-issue.mjs` 并推送到 `main`。
+- **删除整期报纸**（如「删掉 2026-12-30 那期报纸」）：
+  - 运行 `node scripts/delete-issue.mjs YYYY-MM-DD` 自动重建首页与归档，然后提交并推送 `docs/` 到 `main`。
+
