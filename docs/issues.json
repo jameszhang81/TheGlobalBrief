@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-31",
+    "zhDate": "2026年12月31日",
+    "headline_en": "Fed Officials Signal Further 2027 Rate Hikes as Inflation Progress Stalls",
+    "lede": "美联储 12 月议息纪要显示“几乎所有”官员认为明年仍需继续加息，美股连跌三日、10 年期美债收益率稳守 5% 上方；俄乌 48 小时新年临时停火生效前夜双方互袭升级，普京与特朗普通话 40 分钟探讨明年 1 月在阿布扎比重启三方和谈；古巴危机持续发酵，德国与多名联合国专家谴责美方空袭违反国际法。",
+    "customFocus": "",
+    "modelId": "Gemini",
+    "hasMarkdown": true
+  },
+  {
     "date": "2026-12-30",
     "zhDate": "2026年12月30日",
     "headline_en": "US and Cuban Diplomats Spar at United Nations Over Predawn Airstrikes on Havana",
