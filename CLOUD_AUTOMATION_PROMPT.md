@@ -11,7 +11,7 @@
 请先阅读仓库根目录的 EDITORIAL_GUIDE.md，并严格按其中的采编标准、信源红线、8 项财经行情指标和 JSON 格式要求，制作并发布今天的《THE GLOBE DAILY BRIEF · 每日简报》：
 
 1. 按北京时间（Asia/Shanghai）确定今日日期 YYYY-MM-DD。
-2. 联网检索过去 24–48 小时全球权威媒体与官方机构的最新新闻，以及最近一个交易日的全部 8 项财经行情收盘/尾市数据；严禁引用任何被禁信源。
+2. 联网检索过去 24–48 小时全球权威媒体与官方机构的最新新闻（严禁被禁信源，且**单一信息源不得超过全篇幅总条目数的 40%**），以及最近一个交易日的全部 8 项财经行情收盘/尾市数据和 **6 城当日天气预报（上海、巴黎、伦敦、东京、纽约、芝加哥）**。
 3. 将完整结构化内容写入 docs/issues/YYYY-MM-DD/brief.json（modelId 字段填你本次实际运行的模型名称，主编保持默认「乱来」）。
 4. 运行命令 `node scripts/render-issue.mjs docs/issues/YYYY-MM-DD/brief.json`，自动生成报纸网页版、Markdown 原稿、最新首页与往期归档。
 5. 核对生成的 docs/issues/YYYY-MM-DD/brief.html 和 docs/index.html 无报错后，将 docs/ 的变更提交并推送到 main 分支，触发 GitHub Pages 自动上线。

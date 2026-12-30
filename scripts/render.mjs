@@ -37,6 +37,120 @@ export const MARKET_KEYS = [
   "日元兑美元（USD/JPY）",
 ];
 
+export const WEATHER_CITIES = [
+  { key: "上海", label: "上海", en: "SHANGHAI" },
+  { key: "巴黎", label: "巴黎", en: "PARIS" },
+  { key: "伦敦", label: "伦敦", en: "LONDON" },
+  { key: "东京", label: "东京", en: "TOKYO" },
+  { key: "纽约", label: "纽约", en: "NEW YORK" },
+  { key: "芝加哥", label: "芝加哥", en: "CHICAGO" },
+];
+
+export const MAX_SINGLE_SOURCE_RATIO = 0.4;
+
+const SOURCE_CANONICAL_PATTERNS = [
+  { canonical: "The Guardian", match: /(?:theguardian\.com|\bthe\s+guardian\b|\bguardian\b|卫报)/i },
+  { canonical: "Reuters", match: /(?:reuters\.com|\breuters\b|路透)/i },
+  { canonical: "AP", match: /(?:apnews\.com|\bassociated\s+press\b|\bap\s+news\b|\bap\b|美联社)/i },
+  { canonical: "AFP", match: /(?:afp\.com|\bafp\b|法新社)/i },
+  { canonical: "Bloomberg", match: /(?:bloomberg\.com|\bbloomberg\b|彭博)/i },
+  { canonical: "Financial Times", match: /(?:ft\.com|\bfinancial\s+times\b|\bft\b|金融时报)/i },
+  { canonical: "The Wall Street Journal", match: /(?:wsj\.com|\bwall\s+street\s+journal\b|\bwsj\b|华尔街日报)/i },
+  { canonical: "BBC", match: /(?:bbc\.co\.uk|bbc\.com|\bbbc\b)/i },
+  { canonical: "CNBC", match: /(?:cnbc\.com|\bcnbc\b)/i },
+  { canonical: "Al Jazeera", match: /(?:aljazeera\.com|\bal\s+jazeera\b|半岛电视台)/i },
+  { canonical: "Nikkei", match: /(?:nikkei\.com|\bnikkei\b|日经)/i },
+  { canonical: "The Economist", match: /(?:economist\.com|\beconomist\b|经济学人)/i },
+  { canonical: "新华社", match: /(?:xinhuanet\.com|news\.cn|xinhua|新华社)/i },
+  { canonical: "人民网", match: /(?:people\.com\.cn|人民网|人民日报)/i },
+  { canonical: "央视", match: /(?:cctv\.com|cgtn\.com|央视|总台)/i },
+  { canonical: "中新社", match: /(?:chinanews\.com|中新社|中新网)/i },
+  { canonical: "财新", match: /(?:caixin\.com|财新)/i },
+  { canonical: "第一财经", match: /(?:yicai\.com|第一财经)/i },
+  { canonical: "澎湃新闻", match: /(?:thepaper\.cn|澎湃)/i },
+  { canonical: "界面新闻", match: /(?:jiemian\.com|界面)/i },
+];
+
+export function canonicalizeOutlet(rawName, rawUrl = "") {
+  const combined = `${rawName || ""} ${rawUrl || ""}`;
+  for (const rule of SOURCE_CANONICAL_PATTERNS) {
+    if (rule.match.test(combined)) return rule.canonical;
+  }
+  if (rawUrl) {
+    try {
+      const host = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, "");
+      if (host) return host;
+    } catch {
+      // ignore invalid url
+    }
+  }
+  return String(rawName || "未知来源").trim() || "未知来源";
+}
+
+export function analyzeSourceDiversity(data, maxRatio = MAX_SINGLE_SOURCE_RATIO) {
+  const stories = [
+    data?.lead,
+    ...(data?.lead?.side_items || []),
+    ...(data?.sections?.geopolitics || []),
+    ...(data?.sections?.markets || []),
+    ...(data?.sections?.tech || []),
+    ...(data?.sections?.society || []),
+  ].filter(Boolean);
+
+  const total = stories.length;
+  const counts = new Map();
+
+  for (const item of stories) {
+    const tokens = String(item.source || "")
+      .split(/[\/、,|]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const outletsForStory = new Set();
+    if (tokens.length > 0) {
+      for (const token of tokens) {
+        outletsForStory.add(canonicalizeOutlet(token, tokens.length === 1 ? item.url : ""));
+      }
+    } else {
+      outletsForStory.add(canonicalizeOutlet("", item.url));
+    }
+    for (const outlet of outletsForStory) {
+      counts.set(outlet, (counts.get(outlet) || 0) + 1);
+    }
+  }
+
+  const breakdown = [...counts.entries()]
+    .map(([source, count]) => ({
+      source,
+      count,
+      ratio: total > 0 ? count / total : 0,
+    }))
+    .sort((a, b) => b.count - a.count || a.source.localeCompare(b.source));
+
+  const violations =
+    total >= 5
+      ? breakdown.filter((entry) => entry.ratio > maxRatio + 1e-9)
+      : [];
+
+  return { total, maxRatio, breakdown, violations };
+}
+
+export function validateWeatherCoverage(data) {
+  const cities = Array.isArray(data?.weather?.cities) ? data.weather.cities : [];
+  const missing = [];
+  for (const reqCity of WEATHER_CITIES) {
+    const found = cities.find((c) => {
+      const name = String(c?.city || "").trim();
+      return name.includes(reqCity.key) || name.toUpperCase().includes(reqCity.en);
+    });
+    const condition = String(found?.condition || "").trim();
+    const temp = String(found?.temp || "").trim();
+    if (!found || (!condition && !temp) || condition === "暂缺" || temp === "暂缺") {
+      missing.push(reqCity.label);
+    }
+  }
+  return { ok: missing.length === 0, missing };
+}
+
 const WEEKDAYS_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
 const WEEKDAYS_EN = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 const MONTHS_EN = [
@@ -180,6 +294,28 @@ export function normalizeBriefData(raw, { dateInfo, modelId = "", customFocus = 
   const tech = safeArray(raw?.sections?.tech).map(cleanStory).filter(Boolean);
   const society = safeArray(raw?.sections?.society).map(cleanStory).filter(Boolean);
 
+  const rawWeatherCities = safeArray(raw?.weather?.cities);
+  const hasWeatherInput = rawWeatherCities.length > 0;
+  const weather = hasWeatherInput
+    ? {
+        date_label: String(raw?.weather?.date_label || `${dateInfo.zhDate} 当日预报`).trim(),
+        cities: WEATHER_CITIES.map((spec) => {
+          const found =
+            rawWeatherCities.find((c) => {
+              const name = String(c?.city || c?.name || "").trim();
+              return name.includes(spec.key) || name.toUpperCase().includes(spec.en);
+            }) || {};
+          return {
+            city: spec.label,
+            en: spec.en,
+            condition: String(found.condition || "暂缺").trim(),
+            temp: String(found.temp || "暂缺").trim(),
+            note: String(found.note || "").trim(),
+          };
+        }),
+      }
+    : null;
+
   return {
     date: dateInfo.ymd,
     zhDate: dateInfo.zhDate,
@@ -188,6 +324,7 @@ export function normalizeBriefData(raw, { dateInfo, modelId = "", customFocus = 
     modelId: resolvedModelId,
     customFocus: String(customFocus || raw?.customFocus || raw?.custom_focus || "").trim(),
     slogan: String(raw?.slogan || "A concise record of a changing world").trim(),
+    weather,
     lede: String(raw?.lede || "今日全球要闻汇总如下。").trim(),
     lead: {
       kicker: String(lead.kicker || "FRONT PAGE LEAD").trim(),
@@ -419,6 +556,74 @@ const NEWSPAPER_BASE_CSS = `
       padding: 18px 22px;
       background: var(--wash);
       border-left: 4px solid var(--red);
+    }
+
+    /* Six-City Weather Strip */
+    .weather-strip {
+      margin-top: 14px;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      background: var(--wash);
+    }
+    .weather-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .weather-head .wh-title {
+      color: var(--red);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .weather-head .wh-date {
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .weather-cell {
+      min-width: 0;
+      padding: 9px 12px 10px;
+      border-right: 1px solid var(--rule);
+    }
+    .weather-cell:last-child { border-right: 0; }
+    .weather-cell .wc-city {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .weather-cell .wc-en {
+      color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.8px;
+    }
+    .weather-cell .wc-temp {
+      display: block;
+      margin-top: 3px;
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--red);
+      line-height: 1.2;
+    }
+    .weather-cell .wc-cond {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      line-height: 1.45;
     }
     .lede .tag {
       display: inline-block;
@@ -788,11 +993,22 @@ const NEWSPAPER_BASE_CSS = `
       .strip-cell:nth-child(2n) { border-right: 0; }
       .strip-cell:nth-child(n+5) { border-bottom: 1px solid var(--rule); }
       .strip-cell:nth-child(n+7) { border-bottom: 0; }
+      .weather-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .weather-cell { border-bottom: 1px solid var(--rule); }
+      .weather-cell:nth-child(3n) { border-right: 0; }
+      .weather-cell:nth-child(n+4) { border-bottom: 0; }
     }
 
     @media (max-width: 640px) {
       .site-bar, .sheet { width: calc(100% - 16px); }
       .sheet { margin: 8px auto 22px; padding: 16px 16px 22px; }
+      .weather-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .weather-cell { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+      .weather-cell:nth-child(2n) { border-right: 0; }
+      .weather-cell:nth-child(3n) { border-right: 1px solid var(--rule); }
+      .weather-cell:nth-child(6n) { border-right: 0; }
+      .weather-cell:nth-child(n+4) { border-bottom: 1px solid var(--rule); }
+      .weather-cell:nth-child(n+5) { border-bottom: 0; }
       .kicker { font-size: 9.5px; letter-spacing: 1.5px; }
       .masthead h1 { font-size: 27px; letter-spacing: 2.5px; white-space: normal; }
       .sub-cn { font-size: 13px; letter-spacing: 9px; text-indent: 9px; margin: 10px 0; }
@@ -902,6 +1118,28 @@ export function renderBriefHtml(data, { isRootIndex = false } = {}) {
     ? `<span class="sb-badge">特刊重心：${escapeHtml(data.customFocus)}</span>`
     : "";
 
+  const weatherStripHtml =
+    data.weather && Array.isArray(data.weather.cities) && data.weather.cities.length > 0
+      ? `
+    <section class="weather-strip" aria-label="六城当日天气预报">
+      <div class="weather-head">
+        <span class="wh-title">六城天气 · WORLD WEATHER</span>
+        <span class="wh-date">${escapeHtml(data.weather.date_label)}</span>
+      </div>
+      <div class="weather-grid">
+        ${data.weather.cities
+          .map(
+            (c) => `<div class="weather-cell">
+          <div class="wc-city"><span>${escapeHtml(c.city)}</span><span class="wc-en">${escapeHtml(c.en || "")}</span></div>
+          <span class="wc-temp">${escapeHtml(c.temp)}</span>
+          <span class="wc-cond">${escapeHtml(c.condition)}${c.note ? ` · ${escapeHtml(c.note)}` : ""}</span>
+        </div>`,
+          )
+          .join("")}
+      </div>
+    </section>`
+      : "";
+
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -950,6 +1188,7 @@ export function renderBriefHtml(data, { isRootIndex = false } = {}) {
       <a href="#sec-tech">04 科技·AI</a>
       <a href="#sec-society">05 社会·世界各地</a>
     </nav>
+    ${weatherStripHtml}
 
     <section class="lede" aria-label="今日要点">
       <div class="tag">今日要点</div>
@@ -1011,6 +1250,17 @@ export function renderBriefMarkdown(data) {
   lines.push("");
   lines.push(data.lede);
   lines.push("");
+
+  if (data.weather && Array.isArray(data.weather.cities) && data.weather.cities.length > 0) {
+    lines.push(`## 六城当日天气预报（${data.weather.date_label}）`);
+    lines.push("");
+    lines.push("| 城市 | 天气 | 气温 | 备注 |");
+    lines.push("| :--- | :--- | :--- | :--- |");
+    for (const c of data.weather.cities) {
+      lines.push(`| ${c.city} | ${c.condition} | ${c.temp} | ${c.note || "—"} |`);
+    }
+    lines.push("");
+  }
 
   lines.push("## 01 头版头条");
   lines.push("");

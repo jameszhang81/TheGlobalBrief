@@ -12,10 +12,23 @@ const tmpDir = path.join(repoRoot, "tmp-test");
 fs.rmSync(tmpDir, { recursive: true, force: true });
 fs.mkdirSync(tmpDir, { recursive: true });
 
+const validWeather = {
+  date_label: "2026年12月30日 当日预报",
+  cities: [
+    { city: "上海", condition: "多云", temp: "5°C / 12°C", note: "东北风3级" },
+    { city: "巴黎", condition: "小雨", temp: "3°C / 8°C", note: "湿冷微风" },
+    { city: "伦敦", condition: "阴转晴", temp: "4°C / 9°C", note: "西风4级" },
+    { city: "东京", condition: "晴", temp: "3°C / 11°C", note: "干燥晴朗" },
+    { city: "纽约", condition: "多云", temp: "-1°C / 5°C", note: "西北风3级" },
+    { city: "芝加哥", condition: "阵雪", temp: "-6°C / -1°C", note: "寒风明显" },
+  ],
+};
+
 const sample = {
   date: "2026-12-30",
   modelId: "gemini-4-neon-test",
   slogan: "A concise record of a changing world",
+  weather: validWeather,
   lede: "全球主要央行年末政策进入观察窗口，国际能源与贵金属价格窄幅波动，人工智能算力与模型治理继续成为欧美与亚洲监管焦点。",
   lead: {
     kicker: "MACRO & MONETARY POLICY",
@@ -42,9 +55,9 @@ const sample = {
       {
         headline_en: "EU Finalizes Cross-Border Grid Investment Plan for 2027",
         summary_zh: "欧盟成员国就跨国电网互联融资机制达成一致，旨在缓解新能源并网瓶颈。该计划预计带动未来三年公私部门联合投资。",
-        source: "Reuters",
+        source: "The Guardian",
         time_ago: "约 4 小时前",
-        url: "https://www.reuters.com/"
+        url: "https://www.theguardian.com/"
       }
     ]
   },
@@ -108,6 +121,7 @@ const sample = {
   }
 };
 
+// Test 1: Valid balanced brief with all 6 cities renders cleanly
 const inputPath = path.join(tmpDir, "sample.json");
 const outDocs = path.join(tmpDir, "docs");
 fs.writeFileSync(inputPath, JSON.stringify(sample, null, 2), "utf8");
@@ -131,9 +145,44 @@ assert.ok(html.includes('data-model-id="gemini-4-neon-test"'), "Missing exact mo
 assert.ok(!html.includes("voanews.com"), "Banned domain leaked into HTML");
 assert.ok(!html.includes("Banned Source Should Be Filtered Out"), "Banned source item was not filtered");
 assert.ok(html.includes("标普 500") && html.includes("日元兑美元（USD/JPY）"), "Missing market strip items");
-assert.ok(rootIndex.includes("THE GLOBE DAILY BRIEF"), "Root index did not render latest issue");
+for (const city of ["上海", "巴黎", "伦敦", "东京", "纽约", "芝加哥"]) {
+  assert.ok(html.includes(city), `HTML missing weather city: ${city}`);
+  assert.ok(md.includes(city), `Markdown missing weather city: ${city}`);
+}
+assert.ok(rootIndex.includes("六城天气"), "Root index missing weather strip");
 assert.ok(archive.includes("2026-12-30"), "Archive did not list issue");
-assert.ok(md.includes("## 03 财经·市场"), "Markdown missing Markets section");
+
+// Test 2: Single source > 40% must be rejected (exit code 2)
+const skewedSample = structuredClone(sample);
+skewedSample.sections.geopolitics[0].source = "The Guardian";
+skewedSample.sections.geopolitics[0].url = "https://www.theguardian.com/world";
+skewedSample.sections.markets[0].source = "Guardian";
+skewedSample.sections.markets[0].url = "https://www.theguardian.com/business";
+skewedSample.sections.tech[0].source = "卫报";
+skewedSample.sections.tech[0].url = "https://www.theguardian.com/tech";
+
+const skewedPath = path.join(tmpDir, "skewed.json");
+fs.writeFileSync(skewedPath, JSON.stringify(skewedSample, null, 2), "utf8");
+const skewedRes = spawnSync(
+  process.execPath,
+  [path.join(repoRoot, "scripts", "render-issue.mjs"), skewedPath, "--docs-dir", outDocs],
+  { encoding: "utf8" },
+);
+assert.equal(skewedRes.status, 2, `Expected exit code 2 for >40% source skew, got ${skewedRes.status}`);
+assert.ok(skewedRes.stderr.includes("The Guardian"), "Skew error should report The Guardian");
+
+// Test 3: Missing weather city must be rejected (exit code 3)
+const missingWeatherSample = structuredClone(sample);
+missingWeatherSample.weather.cities = validWeather.cities.slice(0, 4);
+const missingWeatherPath = path.join(tmpDir, "missing-weather.json");
+fs.writeFileSync(missingWeatherPath, JSON.stringify(missingWeatherSample, null, 2), "utf8");
+const weatherRes = spawnSync(
+  process.execPath,
+  [path.join(repoRoot, "scripts", "render-issue.mjs"), missingWeatherPath, "--docs-dir", outDocs],
+  { encoding: "utf8" },
+);
+assert.equal(weatherRes.status, 3, `Expected exit code 3 for missing weather cities, got ${weatherRes.status}`);
+assert.ok(weatherRes.stderr.includes("纽约") && weatherRes.stderr.includes("芝加哥"), "Error should list missing cities");
 
 fs.rmSync(tmpDir, { recursive: true, force: true });
-console.log("ALL RENDER TESTS PASSED!");
+console.log("ALL RENDER, WEATHER & 40% SOURCE-CAP TESTS PASSED!");
