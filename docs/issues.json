@@ -1,5 +1,14 @@
 [
   {
+    "date": "2027-01-01",
+    "zhDate": "2027年1月1日",
+    "headline_en": "Oil Surges Past $90 and 10-Year Treasury Yield Hits 5.21% as Wall Street Closes Turbulent 2026 Lower",
+    "lede": "全球在战火阴影、市场剧震与气候警示中步入 2027 年：美方酝酿对伊朗发动新一轮打击的消息引爆油价单日飙涨逾 7%、布伦特原油重上 90 美元，叠加特朗普元旦起对进口精炼铜加征 15% 关税，10 年期美债收益率跃升至 5.21%，美股连跌四日以四年最弱年涨幅收官；中国全国人大常委会表决通过《金融法》并修法确立央行宏观审慎双支柱，习近平主席在新年贺词中总结 2026 年 GDP 预计约 148 万亿元；俄乌 48 小时新年停火在互换 700 名在押人员及前夜激烈互袭后生效。",
+    "customFocus": "",
+    "modelId": "Gemini",
+    "hasMarkdown": true
+  },
+  {
     "date": "2026-12-31",
     "zhDate": "2026年12月31日",
     "headline_en": "Fed Officials Signal Further 2027 Rate Hikes as Inflation Progress Stalls",
