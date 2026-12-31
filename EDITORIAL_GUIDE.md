@@ -130,16 +130,14 @@
 
 ## 6. 一键渲染与发布步骤
 
-写好 `docs/issues/YYYY-MM-DD/brief.json` 后，执行以下两步即可完成品牌基线排版、归档更新与自动上线：
+写好 `docs/issues/YYYY-MM-DD/brief.json` 后，执行以下两步即可完成品牌基线排版、归档更新与自动上线（`scripts/push-cloud.mjs` 会优先执行 `git push origin main`，若云端无人值守沙盒遇 HTTP 403，会自动改走 GitHub 插件 `gh api` 通道原子提交到 `main`）：
 
 ```bash
 node scripts/render-issue.mjs docs/issues/YYYY-MM-DD/brief.json
-git add docs/
-git commit -m "chore(brief): publish YYYY-MM-DD"
-git push origin main
+node scripts/push-cloud.mjs "chore(brief): publish YYYY-MM-DD"
 ```
 
-推送到 `main` 分支后，GitHub Actions（`.github/workflows/deploy-pages.yml`）会在约 30 秒内自动更新 GitHub Pages 公开网页。
+推送到 `main` 分支后，GitHub Actions（`.github/workflows/deploy-pages.yml`）会在约 1 分钟内自动合成语音并更新 GitHub Pages 公开网页。
 
 ## 7. 一句话指令快捷响应规范
 

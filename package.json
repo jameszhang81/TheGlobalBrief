@@ -13,6 +13,7 @@
     "delete-issue": "node scripts/delete-issue.mjs",
     "sync-pull": "node scripts/sync-git.mjs pull",
     "publish": "node scripts/sync-git.mjs publish",
+    "push-cloud": "node scripts/push-cloud.mjs",
     "test-render": "node scripts/test-render.mjs"
   }
 }
