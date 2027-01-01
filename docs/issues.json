@@ -1,5 +1,14 @@
 [
   {
+    "date": "2027-01-02",
+    "zhDate": "2027年1月2日",
+    "headline_en": "Explosions Reported in Tehran and Mashhad as UK Pulls Embassy Staff Amid US-Iran Escalation Fears",
+    "lede": "2027年第二个清晨，地缘政治与监管变局交织升温：伊朗德黑兰与马什哈德传出爆炸声、英国紧急撤回驻伊朗全部外交人员，美伊战火重燃风险加剧；中国公布《人工智能法（草案）》拟严控失控模型极端风险，同时美国纽约州《RAISE 法案》与《出口管制现代化法案》元旦正式落地生效；贸易与市场方面，特朗普宣布将加拿大汽车关税上调至 35%，恒大地产被广州中院裁定破产，韩国则凭 AI 芯片出口狂飙首次跻身“年度万亿美元出口俱乐部”。",
+    "customFocus": "",
+    "modelId": "Gemini",
+    "hasMarkdown": true
+  },
+  {
     "date": "2027-01-01",
     "zhDate": "2027年1月1日",
     "headline_en": "Oil Surges Past $90 and 10-Year Treasury Yield Hits 5.21% as Wall Street Closes Turbulent 2026 Lower",
